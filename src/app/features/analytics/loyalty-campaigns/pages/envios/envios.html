@@ -1,0 +1,180 @@
+<section class="mx-auto max-w-6xl px-4 py-6">
+  <header class="mb-4">
+    <h1 class="text-xl font-bold text-slate-900">Entregas de campañas</h1>
+    <p class="text-sm text-slate-500">CU38 · Intentos, modo REAL/SIMULADA y conciliación manual con evidencia.</p>
+  </header>
+
+  <div class="mb-4 flex flex-wrap items-end gap-3">
+    <label class="text-sm">
+      <span class="text-slate-600">Campaña #</span>
+      <input type="number" min="1" [formControl]="filtroCampania" (change)="cargar(1)" class="mt-1 block w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Canal</span>
+      <select [formControl]="filtroCanal" (change)="cargar(1)" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Todos</option>
+        @for (canal of canales; track canal) {
+          <option [value]="canal">{{ canal }}</option>
+        }
+      </select>
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Estado</span>
+      <select [formControl]="filtroEstado" (change)="cargar(1)" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Todos</option>
+        @for (estado of estados; track estado) {
+          <option [value]="estado">{{ estado }}</option>
+        }
+      </select>
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Modo</span>
+      <select [formControl]="filtroModo" (change)="cargar(1)" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Todos</option>
+        <option value="REAL">REAL</option>
+        <option value="SIMULADA">SIMULADA</option>
+      </select>
+    </label>
+    <button type="button" (click)="cargar(1)" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
+      Actualizar
+    </button>
+  </div>
+
+  @if (error()) {
+    <p class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ error() }}</p>
+  }
+  @if (aviso()) {
+    <p class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{{ aviso() }}</p>
+  }
+  @if (cargando()) {
+    <p class="mb-3 text-sm text-slate-500">Cargando…</p>
+  }
+
+  <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-3 py-2">#</th>
+          <th class="px-3 py-2">Campaña</th>
+          <th class="px-3 py-2">Paciente</th>
+          <th class="px-3 py-2">Canal</th>
+          <th class="px-3 py-2">Estado</th>
+          <th class="px-3 py-2">Intentos</th>
+          <th class="px-3 py-2">Modo / Proveedor</th>
+          <th class="px-3 py-2">Enviado</th>
+          <th class="px-3 py-2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (envio of items(); track envio.id_envio) {
+          <tr class="border-t border-slate-100">
+            <td class="px-3 py-2">{{ envio.id_envio }}</td>
+            <td class="px-3 py-2">#{{ envio.id_campania }}</td>
+            <td class="px-3 py-2">#{{ envio.id_paciente }}</td>
+            <td class="px-3 py-2">{{ envio.canal }}</td>
+            <td class="px-3 py-2">
+              <span class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                    [class.bg-emerald-100]="envio.estado === 'ENVIADO'"
+                    [class.text-emerald-700]="envio.estado === 'ENVIADO'"
+                    [class.bg-red-100]="envio.estado === 'FALLIDO'"
+                    [class.text-red-700]="envio.estado === 'FALLIDO'"
+                    [class.bg-amber-100]="envio.estado === 'CONFIRMACION_PENDIENTE'"
+                    [class.text-amber-700]="envio.estado === 'CONFIRMACION_PENDIENTE'"
+                    [class.bg-slate-100]="envio.estado !== 'ENVIADO' && envio.estado !== 'FALLIDO' && envio.estado !== 'CONFIRMACION_PENDIENTE'"
+                    [class.text-slate-600]="envio.estado !== 'ENVIADO' && envio.estado !== 'FALLIDO' && envio.estado !== 'CONFIRMACION_PENDIENTE'">{{ envio.estado }}</span>
+              @if (envio.motivo_omision) {
+                <span class="block text-xs text-slate-500">{{ envio.motivo_omision }}</span>
+              }
+            </td>
+            <td class="px-3 py-2">{{ envio.intentos }} / 3</td>
+            <td class="px-3 py-2 text-slate-600">{{ envio.modo_entrega ?? '—' }} · {{ envio.proveedor ?? '—' }}</td>
+            <td class="px-3 py-2 text-slate-600">{{ envio.fecha_envio ?? '—' }}</td>
+            <td class="px-3 py-2 text-right">
+              <button type="button" (click)="verDetalle(envio)" class="text-sm font-semibold text-primary hover:underline">Detalle</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="9" class="px-3 py-6 text-center text-slate-500">Sin entregas registradas.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (total() > tamanoPagina) {
+    <div class="mt-3 flex items-center justify-between text-sm text-slate-600">
+      <span>Página {{ pagina() }} de {{ total() / tamanoPagina | number: '1.0-0' }}</span>
+      <div class="flex gap-2">
+        <button type="button" [disabled]="pagina() <= 1" (click)="cargar(pagina() - 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Anterior</button>
+        <button type="button" [disabled]="pagina() * tamanoPagina >= total()" (click)="cargar(pagina() + 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Siguiente</button>
+      </div>
+    </div>
+  }
+
+  <!-- Detalle y conciliación -->
+  @if (detalle(); as envio) {
+    <div class="mt-6 rounded-xl border border-slate-200 bg-white p-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-900">Entrega #{{ envio.id_envio }} · campaña #{{ envio.id_campania }} · paciente #{{ envio.id_paciente }}</h2>
+        <button type="button" (click)="cerrarDetalle()" class="text-sm font-semibold text-slate-500 hover:underline">Cerrar</button>
+      </div>
+
+      <dl class="mt-3 grid grid-cols-1 gap-3 text-sm md:grid-cols-3">
+        <div><dt class="text-slate-500">Estado</dt><dd>{{ envio.estado }}</dd></div>
+        <div><dt class="text-slate-500">Canal</dt><dd>{{ envio.canal }}</dd></div>
+        <div><dt class="text-slate-500">Modo / Proveedor</dt><dd>{{ envio.modo_entrega ?? '—' }} / {{ envio.proveedor ?? '—' }}</dd></div>
+        <div><dt class="text-slate-500">Intentos</dt><dd>{{ envio.intentos }}</dd></div>
+        <div><dt class="text-slate-500">Reintentable</dt><dd>{{ envio.reintentable === null ? '—' : envio.reintentable ? 'Sí' : 'No' }}</dd></div>
+        <div><dt class="text-slate-500">Mensaje (proveedor)</dt><dd>{{ envio.mensaje_id ?? '—' }}</dd></div>
+        <div><dt class="text-slate-500">Resultado</dt><dd>{{ envio.resultado ?? '—' }}</dd></div>
+        <div><dt class="text-slate-500">Último error</dt><dd>{{ envio.ultimo_error ?? '—' }}</dd></div>
+        <div><dt class="text-slate-500">Motivo de omisión</dt><dd>{{ envio.motivo_omision ?? '—' }}</dd></div>
+      </dl>
+
+      <details class="mt-3">
+        <summary class="cursor-pointer text-sm font-semibold text-slate-700">Snapshot de resolución</summary>
+        <pre class="mt-2 overflow-x-auto rounded-lg bg-slate-50 p-2 text-xs text-slate-600">{{ envio.resolucion_snapshot | json }}</pre>
+      </details>
+
+      <h3 class="mt-4 text-sm font-semibold text-slate-700">Intentos</h3>
+      <ul class="mt-2 divide-y divide-slate-100 text-sm">
+        @for (intento of envio.intentos_detalle ?? []; track intento.id_intento) {
+          <li class="py-2 text-slate-600">
+            #{{ intento.numero }} · {{ intento.modo_entrega }} · {{ intento.codigo_resultado ?? 'SIN_RESULTADO' }}
+            <span class="block text-xs text-slate-500">
+              {{ intento.iniciado_en }} → {{ intento.finalizado_en ?? 'en curso' }}
+              @if (intento.mensaje_id) { · mensaje {{ intento.mensaje_id }} }
+              @if (intento.detalle) { · {{ intento.detalle }} }
+            </span>
+          </li>
+        } @empty {
+          <li class="py-3 text-center text-slate-500">Sin intentos registrados.</li>
+        }
+      </ul>
+
+      @if (envio.estado === 'CONFIRMACION_PENDIENTE') {
+        <form [formGroup]="reconciliar" (ngSubmit)="reconciliarEnvio()" class="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-amber-50 p-3 md:grid-cols-3">
+          <h3 class="col-span-full text-sm font-semibold text-amber-800">Conciliación manual (requiere evidencia del proveedor)</h3>
+          <label class="text-sm">
+            <span class="text-slate-600">Resultado</span>
+            <select formControlName="resultado" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <option value="ACEPTADO">ACEPTADO → ENVIADO</option>
+              <option value="RECHAZADO">RECHAZADO → FALLIDO</option>
+            </select>
+          </label>
+          <label class="text-sm md:col-span-2">
+            <span class="text-slate-600">Evidencia</span>
+            <input formControlName="evidencia" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            @if (reconciliar.controls.evidencia.touched && reconciliar.controls.evidencia.invalid) {
+              <span class="text-xs text-red-600">La evidencia es obligatoria.</span>
+            }
+          </label>
+          <div class="col-span-full">
+            <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
+              Reconciliar entrega
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+  }
+</section>

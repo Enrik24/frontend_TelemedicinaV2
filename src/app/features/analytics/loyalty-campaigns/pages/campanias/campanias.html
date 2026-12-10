@@ -1,0 +1,203 @@
+<section class="mx-auto max-w-6xl px-4 py-6">
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-slate-900">Campañas de fidelización</h1>
+      <p class="text-sm text-slate-500">CU38 · BORRADOR → PROGRAMADA → EN_ENVIO → COMPLETADA / CANCELADA.</p>
+    </div>
+    <button
+      type="button"
+      (click)="abrirNueva()"
+      class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+    >
+      Nueva campaña
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ error() }}</p>
+  }
+  @if (aviso()) {
+    <p class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{{ aviso() }}</p>
+  }
+
+  @if (resultadoEnvio(); as envio) {
+    <div class="mb-4 rounded-xl border border-slate-200 bg-white p-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-700">Resultado de envío · campaña #{{ envio.id }}</h2>
+        <button type="button" (click)="resultadoEnvio.set(null)" class="text-sm font-semibold text-slate-500 hover:underline">Cerrar</button>
+      </div>
+      <ul class="mt-2 grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
+        <li><span class="text-slate-500">Estado:</span> <span class="font-semibold">{{ envio.datos.estado }}</span></li>
+        <li><span class="text-slate-500">Destinatarios:</span> {{ envio.datos.destinatarios }}</li>
+        <li><span class="text-slate-500">Creados:</span> {{ envio.datos.creados }}</li>
+        <li><span class="text-slate-500">Ya existentes:</span> {{ envio.datos.existentes }}</li>
+        <li><span class="text-slate-500">Omitidos sin consentimiento:</span> {{ envio.datos.omitidos_sin_consentimiento }}</li>
+      </ul>
+      <p class="mt-2 text-xs text-slate-400">
+        Las entregas quedan PENDIENTE hasta que el worker del proveedor las procese; solo ENVIADO implica confirmación del proveedor.
+      </p>
+    </div>
+  }
+
+  <!-- Formulario de creación/edición -->
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-3">
+    <h2 class="col-span-full text-sm font-semibold text-slate-700">
+      {{ editandoId() ? 'Editar campaña #' + editandoId() : 'Nueva campaña' }}
+    </h2>
+    <label class="text-sm">
+      <span class="text-slate-600">Nombre</span>
+      <input formControlName="nombre" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Segmento (activo)</span>
+      <select formControlName="id_segmento" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option [ngValue]="null">— seleccione —</option>
+        @for (segmento of segmentosLista(); track segmento.id_segmento) {
+          <option [ngValue]="segmento.id_segmento">#{{ segmento.id_segmento }} · {{ segmento.nombre }} ({{ segmento.tipo }})</option>
+        }
+      </select>
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Plantilla (activa)</span>
+      <select formControlName="id_plantilla" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option [ngValue]="null">— seleccione —</option>
+        @for (plantilla of plantillasLista(); track plantilla.id_plantilla) {
+          <option [ngValue]="plantilla.id_plantilla">#{{ plantilla.id_plantilla }} · {{ plantilla.nombre }}</option>
+        }
+      </select>
+    </label>
+    <div class="md:col-span-3">
+      <span class="text-sm text-slate-600">Canales</span>
+      <div class="mt-1 flex flex-wrap gap-4">
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" formControlName="canalPUSH" class="h-4 w-4" />
+          PUSH
+        </label>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" formControlName="canalEMAIL" class="h-4 w-4" />
+          EMAIL
+        </label>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" formControlName="canalSMS" class="h-4 w-4" />
+          SMS
+        </label>
+      </div>
+    </div>
+    <div class="col-span-full flex gap-2">
+      <button type="submit" [disabled]="guardando()" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+      @if (editandoId()) {
+        <button type="button" (click)="abrirNueva()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">
+          Cancelar
+        </button>
+      }
+    </div>
+  </form>
+
+  <div class="mb-4">
+    <label class="text-sm">
+      <span class="text-slate-600">Filtrar por estado</span>
+      <select [formControl]="filtroEstado" (change)="cargar(1)" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Todos</option>
+        @for (estado of estados; track estado) {
+          <option [value]="estado">{{ estado }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <!-- Tabla -->
+  <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-3 py-2">#</th>
+          <th class="px-3 py-2">Nombre</th>
+          <th class="px-3 py-2">Segmento</th>
+          <th class="px-3 py-2">Plantilla</th>
+          <th class="px-3 py-2">Canales</th>
+          <th class="px-3 py-2">Ventana</th>
+          <th class="px-3 py-2">Estado</th>
+          <th class="px-3 py-2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (campania of items(); track campania.id_campania) {
+          <tr class="border-t border-slate-100">
+            <td class="px-3 py-2">{{ campania.id_campania }}</td>
+            <td class="px-3 py-2 font-medium">{{ campania.nombre }}</td>
+            <td class="px-3 py-2">#{{ campania.id_segmento }}</td>
+            <td class="px-3 py-2">#{{ campania.id_plantilla }}</td>
+            <td class="px-3 py-2">{{ campania.canales.join(', ') }}</td>
+            <td class="px-3 py-2 text-slate-600">
+              {{ campania.fecha_inicio ?? '—' }} → {{ campania.fecha_fin ?? '—' }}
+            </td>
+            <td class="px-3 py-2">
+              <span class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                    [class.bg-amber-100]="campania.estado === 'BORRADOR'"
+                    [class.text-amber-700]="campania.estado === 'BORRADOR'"
+                    [class.bg-blue-100]="campania.estado === 'PROGRAMADA' || campania.estado === 'EN_ENVIO'"
+                    [class.text-blue-700]="campania.estado === 'PROGRAMADA' || campania.estado === 'EN_ENVIO'"
+                    [class.bg-emerald-100]="campania.estado === 'COMPLETADA'"
+                    [class.text-emerald-700]="campania.estado === 'COMPLETADA'"
+                    [class.bg-red-100]="campania.estado === 'COMPLETADA_CON_ERRORES' || campania.estado === 'CANCELADA'"
+                    [class.text-red-700]="campania.estado === 'COMPLETADA_CON_ERRORES' || campania.estado === 'CANCELADA'">{{ campania.estado }}</span>
+            </td>
+            <td class="px-3 py-2 text-right">
+              <button type="button" (click)="editar(campania)" class="text-sm font-semibold text-primary hover:underline">Editar</button>
+              <button type="button" (click)="cancelar(campania)" class="ml-3 text-sm font-semibold text-red-600 hover:underline">Cancelar</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="px-3 py-6 text-center text-slate-500">Sin campañas registradas.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Acciones por campaña -->
+  @if (items().length > 0) {
+    <div class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <h2 class="mb-3 text-sm font-semibold text-slate-700">Programar / enviar / reintentar</h2>
+      <div class="flex flex-wrap items-end gap-3">
+        <label class="text-sm">
+          <span class="text-slate-600">Fecha inicio</span>
+          <input type="date" [formControl]="programar.controls.fecha_inicio" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </label>
+        <label class="text-sm">
+          <span class="text-slate-600">Fecha fin (opcional)</span>
+          <input type="date" [formControl]="programar.controls.fecha_fin" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </label>
+      </div>
+      <ul class="mt-3 divide-y divide-slate-100 text-sm">
+        @for (campania of items(); track campania.id_campania) {
+          <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span class="font-medium">Campaña #{{ campania.id_campania }} · {{ campania.nombre }} · {{ campania.estado }}</span>
+            <span class="flex gap-2">
+              <button type="button" (click)="programarCampania(campania)" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                Programar
+              </button>
+              <button type="button" (click)="enviar(campania)" class="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white">
+                Enviar
+              </button>
+              <button type="button" (click)="reintentar(campania)" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                Reintentar fallidas
+              </button>
+            </span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (total() > tamanoPagina) {
+    <div class="mt-3 flex items-center justify-between text-sm text-slate-600">
+      <span>Página {{ pagina() }} de {{ total() / tamanoPagina | number: '1.0-0' }}</span>
+      <div class="flex gap-2">
+        <button type="button" [disabled]="pagina() <= 1" (click)="cargar(pagina() - 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Anterior</button>
+        <button type="button" [disabled]="pagina() * tamanoPagina >= total()" (click)="cargar(pagina() + 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Siguiente</button>
+      </div>
+    </div>
+  }
+</section>

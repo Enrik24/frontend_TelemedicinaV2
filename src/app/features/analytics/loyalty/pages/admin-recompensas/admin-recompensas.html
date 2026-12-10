@@ -1,0 +1,165 @@
+<section class="mx-auto max-w-6xl px-4 py-6">
+  <header class="mb-4">
+    <h1 class="text-xl font-bold text-slate-900">Recompensas</h1>
+    <p class="text-sm text-slate-500">CU37 · Catálogo con costo, stock, vigencia, desactivación reversible y baja terminal.</p>
+  </header>
+
+  <div class="mb-4 flex flex-wrap items-end gap-3">
+    <label class="text-sm">
+      <span class="text-slate-600">Buscar</span>
+      <input [formControl]="filtroTexto" (keyup.enter)="cargar(1)" placeholder="Código o nombre" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Estado</span>
+      <select [formControl]="filtroEstado" (change)="cargar(1)" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Todos</option>
+        <option value="ACTIVA">ACTIVA</option>
+        <option value="INACTIVA">INACTIVA</option>
+        <option value="BAJA">BAJA</option>
+      </select>
+    </label>
+    <label class="flex items-center gap-2 text-sm">
+      <input type="checkbox" [formControl]="filtroVencidas" (change)="cargar(1)" />
+      <span class="text-slate-600">Incluir vencidas</span>
+    </label>
+    <button type="button" (click)="abrirNueva()" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Nueva recompensa</button>
+  </div>
+
+  @if (error()) {
+    <p class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ error() }}</p>
+  }
+  @if (aviso()) {
+    <p class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{{ aviso() }}</p>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-3">
+    <h2 class="col-span-full text-sm font-semibold text-slate-700">
+      {{ editandoId() ? 'Editar recompensa #' + editandoId() : 'Nueva recompensa' }}
+    </h2>
+    <label class="text-sm">
+      <span class="text-slate-600">Código</span>
+      <input formControlName="codigo" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Nombre</span>
+      <input formControlName="nombre" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Costo en puntos</span>
+      <input type="number" formControlName="costo_puntos" min="1" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Tipo</span>
+      <select formControlName="tipo" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        @for (tipo of tipos; track tipo) {
+          <option [value]="tipo">{{ tipo }}</option>
+        }
+      </select>
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Valor (BOB)</span>
+      <input formControlName="valor" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="flex items-center gap-2 pt-5 text-sm">
+      <input type="checkbox" formControlName="stock_ilimitado" />
+      <span class="text-slate-600">Stock ilimitado</span>
+    </label>
+    @if (!formulario.controls.stock_ilimitado.value) {
+      <label class="text-sm">
+        <span class="text-slate-600">Stock</span>
+        <input type="number" formControlName="stock" min="0" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </label>
+    }
+    <label class="text-sm">
+      <span class="text-slate-600">Vigencia inicio</span>
+      <input type="date" formControlName="vigencia_inicio" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Vigencia fin (opcional)</span>
+      <input type="date" formControlName="vigencia_fin" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    @if (editandoId()) {
+      <label class="text-sm">
+        <span class="text-slate-600">Estado</span>
+        <select formControlName="estado" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          <option value="ACTIVA">ACTIVA</option>
+          <option value="INACTIVA">INACTIVA</option>
+        </select>
+      </label>
+    }
+    <label class="text-sm md:col-span-3">
+      <span class="text-slate-600">Descripción</span>
+      <textarea formControlName="descripcion" rows="2" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+    </label>
+    <div class="col-span-full flex gap-2">
+      <button type="submit" [disabled]="guardando()" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+      @if (editandoId()) {
+        <button type="button" (click)="abrirNueva()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Cancelar</button>
+      }
+    </div>
+  </form>
+
+  <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-3 py-2">Código</th>
+          <th class="px-3 py-2">Nombre</th>
+          <th class="px-3 py-2">Costo</th>
+          <th class="px-3 py-2">Tipo</th>
+          <th class="px-3 py-2">Stock</th>
+          <th class="px-3 py-2">Vigencia</th>
+          <th class="px-3 py-2">Estado</th>
+          <th class="px-3 py-2">Versión</th>
+          <th class="px-3 py-2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of items(); track r.id_recompensa) {
+          <tr class="border-t border-slate-100">
+            <td class="px-3 py-2 font-mono text-xs">{{ r.codigo }}</td>
+            <td class="px-3 py-2 font-medium">{{ r.nombre }}</td>
+            <td class="px-3 py-2">{{ r.costo_puntos }}</td>
+            <td class="px-3 py-2 text-slate-600">{{ r.tipo }}</td>
+            <td class="px-3 py-2 text-slate-600">{{ r.stock === null ? 'Ilimitado' : r.stock }}</td>
+            <td class="px-3 py-2 text-slate-600">{{ r.vigencia_inicio }} → {{ r.vigencia_fin ?? '—' }}</td>
+            <td class="px-3 py-2">
+              <span class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                    [class.bg-emerald-100]="r.estado === 'ACTIVA'" [class.text-emerald-700]="r.estado === 'ACTIVA'"
+                    [class.bg-amber-100]="r.estado === 'INACTIVA'" [class.text-amber-700]="r.estado === 'INACTIVA'"
+                    [class.bg-red-100]="r.estado === 'BAJA'" [class.text-red-700]="r.estado === 'BAJA'">{{ r.estado }}</span>
+            </td>
+            <td class="px-3 py-2">v{{ r.version }}</td>
+            <td class="px-3 py-2">
+              <div class="flex justify-end gap-2">
+                @if (r.estado !== 'BAJA') {
+                  <button type="button" (click)="editar(r)" class="text-sm font-semibold text-primary hover:underline">Editar</button>
+                }
+                @if (r.estado === 'ACTIVA') {
+                  <button type="button" (click)="desactivar(r)" class="text-sm font-semibold text-amber-600 hover:underline">Desactivar</button>
+                }
+                @if (r.estado !== 'BAJA') {
+                  <button type="button" (click)="darBaja(r)" class="text-sm font-semibold text-red-600 hover:underline">Baja</button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="9" class="px-3 py-6 text-center text-slate-500">Sin recompensas registradas.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (total() > tamanoPagina) {
+    <div class="mt-3 flex items-center justify-between text-sm text-slate-600">
+      <span>Página {{ pagina() }} de {{ (total() / tamanoPagina) | number: '1.0-0' }}</span>
+      <div class="flex gap-2">
+        <button type="button" [disabled]="pagina() <= 1" (click)="cargar(pagina() - 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Anterior</button>
+        <button type="button" [disabled]="pagina() * tamanoPagina >= total()" (click)="cargar(pagina() + 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Siguiente</button>
+      </div>
+    </div>
+  }
+</section>

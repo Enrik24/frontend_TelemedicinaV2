@@ -1,0 +1,148 @@
+<section class="mx-auto max-w-6xl px-4 py-6">
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-slate-900">Plantillas de campaña</h1>
+      <p class="text-sm text-slate-500">CU38 · Variables cerradas: {{'{{ nombre }}'}}, clinica, saldo, nivel, enlace_institucional.</p>
+    </div>
+    <button
+      type="button"
+      (click)="abrirNueva()"
+      class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+    >
+      Nueva plantilla
+    </button>
+  </header>
+
+  <form (ngSubmit)="cargar(1)" class="mb-4 flex flex-wrap items-end gap-3">
+    <label class="text-sm">
+      <span class="text-slate-600">Buscar</span>
+      <input [formControl]="filtroQ" class="mt-1 block w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Estado</span>
+      <select [formControl]="filtroEstado" (change)="cargar(1)" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Todos</option>
+        <option value="ACTIVA">ACTIVA</option>
+        <option value="INACTIVA">INACTIVA</option>
+      </select>
+    </label>
+    <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Buscar</button>
+  </form>
+
+  @if (error()) {
+    <p class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ error() }}</p>
+  }
+  @if (aviso()) {
+    <p class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{{ aviso() }}</p>
+  }
+  @if (cargando()) {
+    <p class="mb-3 text-sm text-slate-500">Cargando…</p>
+  }
+
+  <!-- Formulario -->
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-2">
+    <h2 class="col-span-full text-sm font-semibold text-slate-700">
+      {{ editandoId() ? 'Editar plantilla #' + editandoId() : 'Nueva plantilla' }}
+    </h2>
+    <label class="text-sm">
+      <span class="text-slate-600">Nombre</span>
+      <input formControlName="nombre" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    @if (editandoId()) {
+      <label class="text-sm">
+        <span class="text-slate-600">Estado</span>
+        <select formControlName="estado" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          <option value="ACTIVA">ACTIVA</option>
+          <option value="INACTIVA">INACTIVA</option>
+        </select>
+      </label>
+    }
+    <label class="text-sm md:col-span-2">
+      <span class="text-slate-600">Asunto</span>
+      <input formControlName="asunto" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="text-sm md:col-span-2">
+      <span class="text-slate-600">Cuerpo</span>
+      <textarea formControlName="cuerpo" rows="5" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+    </label>
+    <div class="col-span-full flex gap-2">
+      <button type="submit" [disabled]="guardando()" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+      @if (editandoId()) {
+        <button type="button" (click)="abrirNueva()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">
+          Cancelar
+        </button>
+      }
+    </div>
+    <p class="col-span-full text-xs text-slate-400">
+      El backend valida sintaxis de variables, lista blanca y términos clínicos (422 PLANTILLA_*). La versión se incrementa solo con cambios.
+    </p>
+  </form>
+
+  <!-- Tabla -->
+  <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-3 py-2">#</th>
+          <th class="px-3 py-2">Nombre</th>
+          <th class="px-3 py-2">Variables</th>
+          <th class="px-3 py-2">Estado</th>
+          <th class="px-3 py-2">Versión</th>
+          <th class="px-3 py-2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (plantilla of items(); track plantilla.id_plantilla) {
+          <tr class="border-t border-slate-100">
+            <td class="px-3 py-2">{{ plantilla.id_plantilla }}</td>
+            <td class="px-3 py-2 font-medium">{{ plantilla.nombre }}</td>
+            <td class="px-3 py-2 text-slate-600">{{ plantilla.variables.join(', ') || '—' }}</td>
+            <td class="px-3 py-2">
+              <span class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                    [class.bg-emerald-100]="plantilla.estado === 'ACTIVA'"
+                    [class.text-emerald-700]="plantilla.estado === 'ACTIVA'"
+                    [class.bg-slate-100]="plantilla.estado !== 'ACTIVA'"
+                    [class.text-slate-600]="plantilla.estado !== 'ACTIVA'">{{ plantilla.estado }}</span>
+            </td>
+            <td class="px-3 py-2">v{{ plantilla.version }}</td>
+            <td class="px-3 py-2 text-right">
+              <button type="button" (click)="verPreview(plantilla)" class="text-sm font-semibold text-primary hover:underline">Previa</button>
+              <button type="button" (click)="editar(plantilla)" class="ml-3 text-sm font-semibold text-primary hover:underline">Editar</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="px-3 py-6 text-center text-slate-500">Sin plantillas registradas.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (total() > tamanoPagina) {
+    <div class="mt-3 flex items-center justify-between text-sm text-slate-600">
+      <span>Página {{ pagina() }} de {{ total() / tamanoPagina | number: '1.0-0' }}</span>
+      <div class="flex gap-2">
+        <button type="button" [disabled]="pagina() <= 1" (click)="cargar(pagina() - 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Anterior</button>
+        <button type="button" [disabled]="pagina() * tamanoPagina >= total()" (click)="cargar(pagina() + 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Siguiente</button>
+      </div>
+    </div>
+  }
+
+  @if (vistaPrevia(); as plantilla) {
+    <div class="mt-6 rounded-xl border border-slate-200 bg-white p-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-700">Vista previa sintética · {{ plantilla.nombre }}</h2>
+        <button type="button" (click)="vistaPrevia.set(null)" class="text-sm font-semibold text-slate-500 hover:underline">Cerrar</button>
+      </div>
+      @if (plantilla.vista_previa; as previa) {
+        <div class="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
+          <p class="font-semibold">{{ previa.asunto }}</p>
+          <p class="mt-2 whitespace-pre-line text-slate-700">{{ previa.cuerpo }}</p>
+        </div>
+        <p class="mt-2 text-xs text-slate-400">Datos sintéticos; la campaña real usa los datos de cada paciente en el envío.</p>
+      }
+      <pre class="mt-2 overflow-x-auto text-xs text-slate-500">{{ plantilla | json }}</pre>
+    </div>
+  }
+</section>

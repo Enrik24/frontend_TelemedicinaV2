@@ -1,0 +1,89 @@
+<section class="mx-auto max-w-6xl px-4 py-6">
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-slate-900">Dashboard CRM</h1>
+      <p class="text-sm text-slate-500">CU38 · KPIs de retención, puntos y conversión de campañas.</p>
+    </div>
+    <div class="flex gap-2">
+      <button
+        type="button"
+        (click)="cambiarVentana(6)"
+        class="rounded-lg px-4 py-2 text-sm font-semibold"
+        [class.bg-primary]="meses() === 6"
+        [class.text-white]="meses() === 6"
+        [class.border]="meses() !== 6"
+        [class.border-slate-300]="meses() !== 6"
+      >
+        Últimos 6 meses
+      </button>
+      <button
+        type="button"
+        (click)="cambiarVentana(12)"
+        class="rounded-lg px-4 py-2 text-sm font-semibold"
+        [class.bg-primary]="meses() === 12"
+        [class.text-white]="meses() === 12"
+        [class.border]="meses() !== 12"
+        [class.border-slate-300]="meses() !== 12"
+      >
+        Últimos 12 meses
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ error() }}</p>
+  }
+  @if (cargando()) {
+    <p class="text-sm text-slate-500">Cargando KPIs…</p>
+  }
+
+  @if (kpis(); as datos) {
+    <p class="mb-4 text-xs text-slate-500">
+      Ventana: {{ datos.periodo.desde }} → {{ datos.periodo.hasta }} · generado {{ datos.generado_en }}
+    </p>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div class="rounded-xl border border-slate-200 bg-white p-4">
+        <h2 class="text-sm font-semibold text-slate-600">Retención de cohorte</h2>
+        <p class="mt-2 text-2xl font-bold text-slate-900">{{ valorPorcentual(datos.retencion) }}</p>
+        @if (datos.retencion.disponible) {
+          <p class="mt-1 text-xs text-slate-500">
+            {{ datos.retencion.retenidos }} retenidos de {{ datos.retencion.cohorte }} pacientes (90 días).
+          </p>
+        } @else {
+          <p class="mt-1 text-xs text-slate-500">Sin cohortes con base de cálculo en la ventana.</p>
+        }
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-4">
+        <h2 class="text-sm font-semibold text-slate-600">Puntos emitidos</h2>
+        <p class="mt-2 text-2xl font-bold text-slate-900">{{ datos.puntos_emitidos | number }}</p>
+        <p class="mt-1 text-xs text-slate-500">Acumulación registrada en el periodo.</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-4">
+        <h2 class="text-sm font-semibold text-slate-600">Puntos canjeados</h2>
+        <p class="mt-2 text-2xl font-bold text-slate-900">{{ datos.puntos_canjeados | number }}</p>
+        <p class="mt-1 text-xs text-slate-500">Redención: {{ valorPorcentual(datos.redencion) }}</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-4">
+        <h2 class="text-sm font-semibold text-slate-600">Conversión de campañas</h2>
+        <p class="mt-2 text-2xl font-bold text-slate-900">{{ valorPorcentual(datos.conversion) }}</p>
+        @if (datos.conversion.disponible) {
+          <p class="mt-1 text-xs text-slate-500">
+            {{ datos.conversion.convertidos }} conversiones sobre {{ datos.conversion.contactados_reales }} entregas
+            reales (ventana {{ datos.conversion.ventana_dias }} días).
+          </p>
+        } @else {
+          <p class="mt-1 text-xs text-slate-500">Requiere entregas REAL confirmadas en la ventana.</p>
+        }
+      </div>
+    </div>
+
+    <details class="mt-6 rounded-xl border border-slate-200 bg-white p-4">
+      <summary class="cursor-pointer text-sm font-semibold text-slate-700">Payload completo</summary>
+      <pre class="mt-2 overflow-x-auto text-xs text-slate-600">{{ datos | json }}</pre>
+    </details>
+  }
+</section>

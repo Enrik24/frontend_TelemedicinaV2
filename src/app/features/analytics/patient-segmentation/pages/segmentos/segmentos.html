@@ -1,0 +1,251 @@
+<section class="mx-auto max-w-6xl px-4 py-6">
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-slate-900">Segmentos de pacientes</h1>
+      <p class="text-sm text-slate-500">CU38 · Segmentación administrativa con reglas dinámicas cerradas.</p>
+    </div>
+    <button
+      type="button"
+      (click)="abrirNuevo()"
+      class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+    >
+      Nuevo segmento
+    </button>
+  </header>
+
+  <div class="mb-4 flex flex-wrap gap-3">
+    <label class="text-sm">
+      <span class="text-slate-600">Tipo</span>
+      <select [formControl]="filtroTipo" (change)="cargar(1)" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Todos</option>
+        @for (tipo of tipos; track tipo) {
+          <option [value]="tipo">{{ tipo }}</option>
+        }
+      </select>
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Estado</span>
+      <select [formControl]="filtroEstado" (change)="cargar(1)" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Todos</option>
+        @for (estado of estados; track estado) {
+          <option [value]="estado">{{ estado }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (error()) {
+    <p class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ error() }}</p>
+  }
+  @if (aviso()) {
+    <p class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{{ aviso() }}</p>
+  }
+
+  <!-- Formulario de creación/edición -->
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" class="mb-6 rounded-xl border border-slate-200 bg-white p-4">
+    <h2 class="mb-3 text-sm font-semibold text-slate-700">
+      {{ editandoId() ? 'Editar segmento #' + editandoId() : 'Nuevo segmento' }}
+    </h2>
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <label class="text-sm">
+        <span class="text-slate-600">Nombre</span>
+        <input formControlName="nombre" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </label>
+      <label class="text-sm">
+        <span class="text-slate-600">Tipo</span>
+        <select formControlName="tipo" [disabled]="editandoId() !== null" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100">
+          @for (tipo of tipos; track tipo) {
+            <option [value]="tipo">{{ tipo }}</option>
+          }
+        </select>
+      </label>
+      @if (editandoId()) {
+        <label class="text-sm">
+          <span class="text-slate-600">Estado</span>
+          <select formControlName="estado" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            @for (estado of estados; track estado) {
+              <option [value]="estado">{{ estado }}</option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+
+    @if (tipoSeleccionado === 'DINAMICO') {
+      <div class="mt-3 rounded-lg bg-slate-50 p-3">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold uppercase text-slate-500">Reglas (AND entre condiciones, OR dentro de `in`)</p>
+          <button type="button" (click)="agregarFila()" class="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700">
+            + Condición
+          </button>
+        </div>
+        @for (fila of filas(); track $index) {
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <select class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" (change)="filas()[$index].campo = $any($event.target).value">
+              @for (campo of campos; track campo) {
+                <option [value]="campo" [selected]="campo === fila.campo">{{ campo }}</option>
+              }
+            </select>
+            <select class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" (change)="filas()[$index].operador = $any($event.target).value">
+              @for (operador of operadores; track operador) {
+                <option [value]="operador" [selected]="operador === fila.operador">{{ operador }}</option>
+              }
+            </select>
+            <input
+              type="text"
+              placeholder="valor (in: a,b · between: desde,hasta)"
+              [value]="fila.valor"
+              (input)="filas()[$index].valor = $any($event.target).value"
+              class="min-w-48 flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+            />
+            <button
+              type="button"
+              (click)="quitarFila($index)"
+              class="rounded-lg px-2 py-1.5 text-xs font-semibold text-red-600 hover:underline"
+            >
+              Quitar
+            </button>
+          </div>
+        } @empty {
+          <p class="mt-2 text-xs text-slate-500">Sin condiciones: el recálculo incluirá a todos los pacientes de la clínica.</p>
+        }
+      </div>
+    }
+
+    <div class="mt-3 flex gap-2">
+      <button type="submit" [disabled]="guardando()" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+      @if (editandoId()) {
+        <button type="button" (click)="abrirNuevo()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">
+          Cancelar
+        </button>
+      }
+    </div>
+  </form>
+
+  <!-- Tabla de segmentos -->
+  <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-3 py-2">#</th>
+          <th class="px-3 py-2">Nombre</th>
+          <th class="px-3 py-2">Tipo</th>
+          <th class="px-3 py-2">Miembros</th>
+          <th class="px-3 py-2">Último recálculo</th>
+          <th class="px-3 py-2">Estado</th>
+          <th class="px-3 py-2">Versión</th>
+          <th class="px-3 py-2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (segmento of items(); track segmento.id_segmento) {
+          <tr class="border-t border-slate-100">
+            <td class="px-3 py-2">{{ segmento.id_segmento }}</td>
+            <td class="px-3 py-2 font-medium">{{ segmento.nombre }}</td>
+            <td class="px-3 py-2">{{ segmento.tipo }}</td>
+            <td class="px-3 py-2">{{ segmento.total_miembros }}</td>
+            <td class="px-3 py-2 text-slate-600">
+              @if (segmento.ultimo_recalculo; as ultimo) {
+                g{{ ultimo.generacion }} · {{ ultimo.estado }} · {{ ultimo.total }} pacientes ({{ ultimo.fecha_referencia }})
+              } @else {
+                —
+              }
+            </td>
+            <td class="px-3 py-2">
+              <span class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                    [class.bg-emerald-100]="segmento.estado === 'ACTIVO'"
+                    [class.text-emerald-700]="segmento.estado === 'ACTIVO'"
+                    [class.bg-slate-100]="segmento.estado !== 'ACTIVO'"
+                    [class.text-slate-600]="segmento.estado !== 'ACTIVO'">{{ segmento.estado }}</span>
+            </td>
+            <td class="px-3 py-2">v{{ segmento.version }}</td>
+            <td class="px-3 py-2 text-right">
+              <button type="button" (click)="seleccionar(segmento)" class="text-sm font-semibold text-primary hover:underline">Miembros</button>
+              <button type="button" (click)="editar(segmento)" class="ml-3 text-sm font-semibold text-primary hover:underline">Editar</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="px-3 py-6 text-center text-slate-500">Sin segmentos registrados.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (total() > tamanoPagina) {
+    <div class="mt-3 flex items-center justify-between text-sm text-slate-600">
+      <span>Página {{ pagina() }} de {{ total() / tamanoPagina | number: '1.0-0' }}</span>
+      <div class="flex gap-2">
+        <button type="button" [disabled]="pagina() <= 1" (click)="cargar(pagina() - 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Anterior</button>
+        <button type="button" [disabled]="pagina() * tamanoPagina >= total()" (click)="cargar(pagina() + 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Siguiente</button>
+      </div>
+    </div>
+  }
+
+  <!-- Panel de membresías y recalculos -->
+  @if (segmentoSeleccionado(); as segmento) {
+    <div class="mt-6 rounded-xl border border-slate-200 bg-white p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-bold text-slate-900">Membresías · {{ segmento.nombre }}</h2>
+        <div class="flex gap-2">
+          @if (segmento.tipo === 'DINAMICO') {
+            <button type="button" (click)="recalcularSegmento()" [disabled]="recalcular()" class="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">
+              {{ recalcular() ? 'Recalculando…' : 'Recalcular ahora' }}
+            </button>
+          }
+          <button type="button" (click)="segmentoSeleccionado.set(null)" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700">
+            Cerrar
+          </button>
+        </div>
+      </div>
+
+      @if (segmento.tipo === 'DINAMICO' && segmento.reglas.condiciones.length) {
+        <pre class="mt-2 overflow-x-auto rounded-lg bg-slate-50 p-2 text-xs text-slate-600">{{ segmento.reglas | json }}</pre>
+      }
+
+      <div class="mt-3 flex flex-wrap items-end gap-2">
+        <label class="text-sm">
+          <span class="text-slate-600">Agregar por id de paciente</span>
+          <input type="number" min="1" [formControl]="nuevoMiembro" class="mt-1 block w-32 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </label>
+        <button type="button" (click)="agregarMiembro()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">
+          Agregar
+        </button>
+      </div>
+
+      <ul class="mt-3 divide-y divide-slate-100 text-sm">
+        @for (miembro of miembros(); track miembro.id_paciente) {
+          <li class="flex items-center justify-between py-2">
+            <span>
+              Paciente #{{ miembro.id_paciente }}
+              <span class="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ miembro.origen }}</span>
+            </span>
+            <span class="flex items-center gap-3 text-xs text-slate-500">
+              asignado {{ miembro.fecha_asignacion }}
+              @if (miembro.origen === 'ESTATICO') {
+                <button type="button" (click)="retirarMiembro(miembro.id_paciente)" class="font-semibold text-red-600 hover:underline">Retirar</button>
+              }
+            </span>
+          </li>
+        } @empty {
+          <li class="py-3 text-center text-slate-500">Sin miembros.</li>
+        }
+      </ul>
+
+      @if (segmento.tipo === 'DINAMICO') {
+        <h3 class="mt-4 text-sm font-semibold text-slate-700">Historial de recálculos</h3>
+        <ul class="mt-2 divide-y divide-slate-100 text-sm">
+          @for (recalculo of recalculos(); track recalculo.id_recalculo) {
+            <li class="py-2 text-slate-600">
+              g{{ recalculo.generacion }} · {{ recalculo.estado }} · {{ recalculo.total }} pacientes · ref {{ recalculo.fecha_referencia }}
+            </li>
+          } @empty {
+            <li class="py-3 text-center text-slate-500">Sin recálculos registrados.</li>
+          }
+        </ul>
+        <p class="mt-2 text-xs text-slate-400">Un recálculo marcado OBSOLETO fue reemplazado por una generación posterior; sus membresías no se aplicaron.</p>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,130 @@
+<section class="mx-auto max-w-6xl px-4 py-6">
+  <header class="mb-4">
+    <h1 class="text-xl font-bold text-slate-900">Consentimiento comercial</h1>
+    <p class="text-sm text-slate-500">CU38 · Proyección por canal + eventos inmutables, con evidencia y idempotencia.</p>
+  </header>
+
+  @if (error()) {
+    <p class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ error() }}</p>
+  }
+  @if (aviso()) {
+    <p class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{{ aviso() }}</p>
+  }
+
+  <!-- Consulta por paciente -->
+  <form (ngSubmit)="consultar()" class="mb-4 flex flex-wrap items-end gap-3">
+    <label class="text-sm">
+      <span class="text-slate-600">Id de paciente</span>
+      <input
+        type="number"
+        min="1"
+        [formControl]="formulario.controls.id_paciente"
+        class="mt-1 block w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+      />
+    </label>
+    <button type="submit" [disabled]="cargando()" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+      {{ cargando() ? 'Consultando…' : 'Consultar' }}
+    </button>
+  </form>
+
+  @if (resultado(); as datos) {
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div class="rounded-xl border border-slate-200 bg-white p-4">
+        <h2 class="text-sm font-semibold text-slate-700">Proyección actual · paciente #{{ datos.id_paciente }}</h2>
+        @if (datos.proyecciones.length === 0) {
+          <p class="mt-2 text-sm text-slate-500">Sin consentimientos registrados para este paciente.</p>
+        }
+        <ul class="mt-2 divide-y divide-slate-100 text-sm">
+          @for (proyeccion of datos.proyecciones; track proyeccion.canal) {
+            <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span>
+                <span class="font-semibold">{{ proyeccion.canal }}</span>
+                <span class="ml-2 rounded-full px-2 py-0.5 text-xs font-semibold"
+                      [class.bg-emerald-100]="proyeccion.otorgado"
+                      [class.text-emerald-700]="proyeccion.otorgado"
+                      [class.bg-red-100]="!proyeccion.otorgado"
+                      [class.text-red-700]="!proyeccion.otorgado">
+                  {{ proyeccion.otorgado ? 'OTORGADO' : 'REVOCADO' }}
+                </span>
+              </span>
+              <span class="text-xs text-slate-500">
+                desde {{ proyeccion.otorgado_en }}
+                @if (proyeccion.revocado_en) { · revocado {{ proyeccion.revocado_en }} }
+                · {{ proyeccion.origen }} · {{ proyeccion.version_texto }}
+              </span>
+            </li>
+          }
+        </ul>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-4">
+        <h2 class="text-sm font-semibold text-slate-700">Historial de eventos (inmutable)</h2>
+        <ul class="mt-2 divide-y divide-slate-100 text-sm">
+          @for (evento of datos.eventos; track evento.id_evento) {
+            <li class="py-2">
+              <span class="font-semibold">{{ evento.accion }}</span> · {{ evento.canal }}
+              <span class="block text-xs text-slate-500">{{ evento.fecha }} · {{ evento.origen }} · evidencia: {{ evento.evidencia }}</span>
+            </li>
+          } @empty {
+            <li class="py-3 text-center text-slate-500">Sin eventos.</li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+
+  <!-- Registro / revocación -->
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" class="mt-6 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-3">
+    <h2 class="col-span-full text-sm font-semibold text-slate-700">Registrar consentimiento (PUT idempotente)</h2>
+    <label class="text-sm">
+      <span class="text-slate-600">Id de paciente</span>
+      <input type="number" min="1" formControlName="id_paciente" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      @if (formulario.controls.id_paciente.touched && formulario.controls.id_paciente.invalid) {
+        <span class="text-xs text-red-600">Id válido requerido.</span>
+      }
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Canal</span>
+      <select formControlName="canal" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        @for (canal of canales; track canal) {
+          <option [value]="canal">{{ canal }}</option>
+        }
+      </select>
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Acción</span>
+      <select formControlName="otorgado" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option [value]="true">OTORGAR</option>
+        <option [value]="false">REVOCAR</option>
+      </select>
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Origen</span>
+      <input formControlName="origen" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="text-sm">
+      <span class="text-slate-600">Versión del texto</span>
+      <input formControlName="version_texto" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </label>
+    <label class="text-sm md:col-span-3">
+      <span class="text-slate-600">Evidencia (obligatoria)</span>
+      <textarea formControlName="evidencia" rows="2" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+      @if (formulario.controls.evidencia.touched && formulario.controls.evidencia.invalid) {
+        <span class="text-xs text-red-600">La evidencia es obligatoria (mínimo 1 carácter). El backend rechaza evidencia vacía con 422.</span>
+      }
+    </label>
+    <div class="col-span-full flex gap-2">
+      <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
+        Registrar consentimiento
+      </button>
+      @if (resultado(); as datos) {
+        <button type="button" (click)="consultar()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">
+          Recargar
+        </button>
+      }
+    </div>
+    <p class="col-span-full text-xs text-slate-400">
+      La clave de idempotencia se genera por envío; repetir el mismo contenido con la misma clave devuelve 200 con el registro existente.
+    </p>
+  </form>
+</section>

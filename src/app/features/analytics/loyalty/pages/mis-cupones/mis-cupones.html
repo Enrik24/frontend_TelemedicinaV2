@@ -1,0 +1,83 @@
+<section class="mx-auto max-w-4xl px-4 py-6">
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-slate-900">Mis cupones</h1>
+      <p class="text-sm text-slate-500">Presenta el QR en la clínica para aplicar tu beneficio.</p>
+    </div>
+    <label class="text-sm">
+      <span class="text-slate-600">Estado</span>
+      <select [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value); cargar(1)" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Todos</option>
+        @for (estado of estados; track estado) {
+          <option [value]="estado">{{ estado }}</option>
+        }
+      </select>
+    </label>
+  </header>
+
+  @if (error()) {
+    <p class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ error() }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="text-sm text-slate-500">Cargando…</p>
+  } @else {
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      @for (cupon of items(); track cupon.id_canje) {
+        <article class="rounded-2xl border border-slate-200 bg-white p-5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">{{ cupon.recompensa_snapshot.nombre }}</h2>
+              <p class="font-mono text-xs text-slate-500">{{ cupon.codigo_cupon }}</p>
+            </div>
+            <span class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                  [class.bg-emerald-100]="cupon.estado === 'ACTIVO'" [class.text-emerald-700]="cupon.estado === 'ACTIVO'"
+                  [class.bg-sky-100]="cupon.estado === 'USADO'" [class.text-sky-700]="cupon.estado === 'USADO'"
+                  [class.bg-red-100]="cupon.estado === 'ANULADO'" [class.text-red-700]="cupon.estado === 'ANULADO'"
+                  [class.bg-amber-100]="cupon.estado === 'EXPIRADO'" [class.text-amber-700]="cupon.estado === 'EXPIRADO'">
+              {{ cupon.estado }}
+            </span>
+          </div>
+          <p class="mt-2 text-sm text-slate-600">{{ cupon.puntos }} puntos canjeados</p>
+          <p class="text-xs text-slate-400">
+            Emitido: {{ cupon.fecha | date: 'short' }}
+            @if (cupon.vence_en) {
+              · Vence: {{ cupon.vence_en | date: 'short' }}
+            }
+          </p>
+          <button type="button" (click)="verCupon(cupon)" class="mt-3 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            Ver QR
+          </button>
+        </article>
+      } @empty {
+        <p class="col-span-full rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
+          Aún no tienes cupones. Canjea puntos en la sección de recompensas.
+        </p>
+      }
+    </div>
+  }
+
+  @if (total() > tamanoPagina) {
+    <div class="mt-4 flex items-center justify-between text-sm text-slate-600">
+      <span>Página {{ pagina() }} de {{ (total() / tamanoPagina) | number: '1.0-0' }}</span>
+      <div class="flex gap-2">
+        <button type="button" [disabled]="pagina() <= 1" (click)="cargar(pagina() - 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Anterior</button>
+        <button type="button" [disabled]="pagina() * tamanoPagina >= total()" (click)="cargar(pagina() + 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Siguiente</button>
+      </div>
+    </div>
+  }
+
+  @if (cuponSeleccionado(); as cupon) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" (click)="cerrarDetalle()">
+      <div class="w-80 rounded-2xl bg-white p-6 text-center" (click)="$event.stopPropagation()">
+        <h3 class="text-sm font-bold text-slate-900">{{ cupon.recompensa_snapshot.nombre }}</h3>
+        <p class="font-mono text-xs text-slate-500">{{ cupon.codigo_cupon }}</p>
+        @if (qrUrl(); as url) {
+          <img [src]="url" alt="QR del cupón" class="mx-auto mt-4 h-56 w-56" />
+        }
+        <p class="mt-3 text-xs text-slate-500">Válido mientras el estado sea ACTIVO y no haya vencido.</p>
+        <button type="button" (click)="cerrarDetalle()" class="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Cerrar</button>
+      </div>
+    </div>
+  }
+</section>
