@@ -4,6 +4,11 @@
     <p class="text-sm text-slate-500">Programa de fidelización de tu clínica.</p>
   </header>
 
+  <nav class="mb-5 flex flex-wrap gap-2" aria-label="Accesos de fidelización">
+    <a routerLink="/mis-recompensas" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Canjear recompensas</a>
+    <a routerLink="/mis-cupones" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Mis cupones</a>
+  </nav>
+
   @if (error()) {
     <p class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ error() }}</p>
   }

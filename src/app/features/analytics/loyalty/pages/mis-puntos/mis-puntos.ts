@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Paginado } from '../../models/loyalty.models';
 import { CuentaPuntos, MovimientoPuntos, TipoMovimiento, TIPOS_MOVIMIENTO } from '../../models/loyalty.models';
 import { CrmService } from '../../services/crm.service';
@@ -8,7 +9,7 @@ import { CrmService } from '../../services/crm.service';
 @Component({
   selector: 'app-mis-puntos',
   standalone: true,
-  imports: [DatePipe, DecimalPipe],
+  imports: [DatePipe, DecimalPipe, RouterLink],
   templateUrl: './mis-puntos.html',
 })
 export class MisPuntos implements OnInit {
